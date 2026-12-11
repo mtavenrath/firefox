@@ -4,7 +4,9 @@
 
 #include "CommandEncoder.h"
 
+#ifdef NIGHTLY_BUILD
 #include "Blas.h"
+#endif
 #include "Buffer.h"
 #include "CommandBuffer.h"
 #include "ComputePassEncoder.h"
@@ -12,7 +14,9 @@
 #include "ExternalTexture.h"
 #include "RenderPassEncoder.h"
 #include "TextureView.h"
+#ifdef NIGHTLY_BUILD
 #include "Tlas.h"
+#endif
 #include "Utility.h"
 #include "mozilla/ErrorResult.h"
 #include "mozilla/dom/WebGPUBinding.h"
@@ -87,6 +91,7 @@ void CommandEncoder::TrackPresentationContext(
   }
 }
 
+#ifdef NIGHTLY_BUILD
 void CommandEncoder::BuildAccelerationStructures(
     const dom::GPUAccelerationStructureBuildDescriptor& aDesc,
     ErrorResult& aRv) {
@@ -148,6 +153,7 @@ void CommandEncoder::BuildAccelerationStructures(
       {tlases.Elements(), tlases.Length()});
 }
 
+#endif
 void CommandEncoder::CopyBufferToBuffer(
     const Buffer& aSource, BufferAddress aSourceOffset,
     const Buffer& aDestination, BufferAddress aDestinationOffset,

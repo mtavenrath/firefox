@@ -20,11 +20,6 @@ git = "https://github.com/franziskuskiefer/cose-rust"
 rev = "43c22248d136c8b38fe42ea709d08da6355cf04b"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/gfx-rs/wgpu?rev=bce463b5194ae1b28e05c1b7afc90af586df9210"]
-git = "https://github.com/gfx-rs/wgpu"
-rev = "bce463b5194ae1b28e05c1b7afc90af586df9210"
-replace-with = "vendored-sources"
-
 [source."git+https://github.com/glandium/allocator-api2?rev=ad5f3d56a5a4519eff52af4ff85293431466ef5c"]
 git = "https://github.com/glandium/allocator-api2"
 rev = "ad5f3d56a5a4519eff52af4ff85293431466ef5c"
@@ -117,6 +112,11 @@ replace-with = "vendored-sources"
 
 [source."git+https://github.com/mozilla/nss-rs"]
 git = "https://github.com/mozilla/nss-rs"
+replace-with = "vendored-sources"
+
+[source."git+https://github.com/mtavenrath/wgpu?rev=1714243ac35582ad02e83999bcd910682791c5d2"]
+git = "https://github.com/mtavenrath/wgpu"
+rev = "1714243ac35582ad02e83999bcd910682791c5d2"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/servo/rust-cssparser?rev=f918ac231a8da7ff8c8e7d98a1b9488fa2bdac20"]

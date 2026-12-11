@@ -41,9 +41,11 @@ using WGPUOption_DeviceId = uint64_t;
 using WGPUAdapterId = uint64_t;
 using WGPUBindGroupId = uint64_t;
 using WGPUBindGroupLayoutId = uint64_t;
+#ifdef NIGHTLY_BUILD
 using WGPUBlasId = uint64_t;
 using WGPUTlasId = uint64_t;
 using WGPUOption_TlasId = uint64_t;
+#endif
 using WGPUBufferId = uint64_t;
 using WGPUCommandBufferId = uint64_t;
 using WGPUCommandEncoderId = uint64_t;
@@ -140,6 +142,7 @@ derive_helper_methods = true
 bitflags = true
 
 [defines]
+"feature = experimental-ray-queries" = "NIGHTLY_BUILD"
 "target_os = windows" = "XP_WIN"
 "target_os = macos" = "XP_MACOSX"
 "target_os = android" = "ANDROID"

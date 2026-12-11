@@ -63,7 +63,11 @@ GPU_IMPL_CYCLE_COLLECTION(Instance, mGlobal, mWgslLanguageFeatures)
 
 /* static */ bool Instance::RayQueryPrefEnabled(JSContext* aCx,
                                                 JSObject* aObj) {
+#ifdef NIGHTLY_BUILD
   return StaticPrefs::dom_webgpu_experimental_ray_query_enabled_AtStartup();
+#else
+  return false;
+#endif
 }
 
 /*static*/

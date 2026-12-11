@@ -18,6 +18,7 @@ use wgpu_core_remote_types::{
 pub mod client;
 pub mod command;
 pub mod error;
+#[cfg(feature = "experimental-ray-queries")]
 pub mod ray_tracing;
 pub mod server;
 pub mod telemetry;
@@ -328,8 +329,6 @@ pub(crate) enum Message<'a> {
     DropDevice(id::DeviceId),
     DropQueue(id::QueueId),
     DropBuffer(id::BufferId),
-    DropBlas(id::BlasId),
-    DropTlas(id::TlasId),
     DropCommandEncoder(id::CommandEncoderId),
     DropRenderPassEncoder(id::RenderPassEncoderId),
     DropComputePassEncoder(id::ComputePassEncoderId),
@@ -348,6 +347,10 @@ pub(crate) enum Message<'a> {
     DropExternalTextureSource(crate::ExternalTextureSourceId),
     DropSampler(id::SamplerId),
     DropQuerySet(id::QuerySetId),
+    #[cfg(feature = "experimental-ray-queries")]
+    DropBlas(id::BlasId),
+    #[cfg(feature = "experimental-ray-queries")]
+    DropTlas(id::TlasId),
 }
 
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -374,14 +377,6 @@ enum DeviceAction<'a> {
     CreateRenderPipeline(id::RenderPipelineId, RenderPipelineDescriptor<'a>, bool),
     CreateRenderBundleEncoder(id::RenderBundleEncoderId, RenderBundleEncoderDescriptor<'a>),
     CreateQuerySet(id::QuerySetId, QuerySetDescriptor<'a>),
-    CreateBlas(
-        id::BlasId,
-        wgpu_core_remote_types::ray_tracing::BlasDescriptor<'a>,
-    ),
-    CreateTlas(
-        id::TlasId,
-        wgpu_core_remote_types::ray_tracing::TlasDescriptor<'a>,
-    ),
     CreateCommandEncoder(
         id::CommandEncoderId,
         wgt::CommandEncoderDescriptor<Label<'a>>,
@@ -389,6 +384,16 @@ enum DeviceAction<'a> {
     Error(GPUError<'a>),
     PushErrorScope(FfiErrorFilter),
     PopErrorScope,
+    #[cfg(feature = "experimental-ray-queries")]
+    CreateBlas(
+        id::BlasId,
+        wgpu_core_remote_types::ray_tracing::BlasDescriptor<'a>,
+    ),
+    #[cfg(feature = "experimental-ray-queries")]
+    CreateTlas(
+        id::TlasId,
+        wgpu_core_remote_types::ray_tracing::TlasDescriptor<'a>,
+    ),
 }
 
 #[derive(serde::Serialize, serde::Deserialize)]

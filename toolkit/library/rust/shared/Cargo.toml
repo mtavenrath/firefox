@@ -152,6 +152,7 @@ widget_windows = { path = "../../../../widget/windows/rust" }
 shell_windows = { path = "../../../../browser/components/shell/rust/shell_windows", optional = true }
 
 [features]
+experimental-ray-queries = ["wgpu_bindings/experimental-ray-queries"]
 default = []
 moz_memory = ["mozglue-static/moz_memory"]
 cubeb-remoting = ["cubeb-sys", "audioipc2-client", "audioipc2-server"]

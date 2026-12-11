@@ -77,6 +77,7 @@ pub(crate) use self::{
     clear::clear_texture,
     encoder::EncodingState,
     memory_init::CommandBufferTextureMemoryActions,
+    ray_tracing_pass::max_trace_rays_dimensions,
     render::{get_dst_stride_of_indirect_args, get_src_stride_of_indirect_args, VertexState},
     transfer::{
         validate_linear_texture_data, validate_texture_buffer_copy,
@@ -1785,6 +1786,15 @@ impl WebGpuError for TimestampWritesError {
 }
 
 impl CommandEncoder {
+    /// Record a validation error in place of an encoder command.
+    pub fn record_error(&self, error: CommandEncoderError, operation: &'static str) {
+        let result = self.data.lock().push_with(|| Err(error));
+        if let Err(error) = result {
+            self.device
+                .handle_error(error, Some(self.label()), operation);
+        }
+    }
+
     fn push_debug_group_inner(self: &Arc<Self>, label: &str) -> Result<(), EncoderStateError> {
         profiling::scope!("CommandEncoder::push_debug_group");
         api_log!("CommandEncoder::push_debug_group {label}");
@@ -2094,8 +2104,8 @@ pub enum PassErrorScope {
     PopDebugGroup,
     #[error("In a insert_debug_marker command")]
     InsertDebugMarker,
-    #[error("In a trace rays command")]
-    TraceRays,
+    #[error("In a trace rays command, indirect:{indirect}")]
+    TraceRays { indirect: bool },
 }
 
 /// Variant of `EncoderStateError` that includes the pass scope.

@@ -6,7 +6,9 @@
 
 #include "Adapter.h"
 #include "BindGroup.h"
+#ifdef NIGHTLY_BUILD
 #include "Blas.h"
+#endif
 #include "Buffer.h"
 #include "CommandEncoder.h"
 #include "CompilationInfo.h"
@@ -26,7 +28,9 @@
 #include "SupportedLimits.h"
 #include "Texture.h"
 #include "TextureView.h"
+#ifdef NIGHTLY_BUILD
 #include "Tlas.h"
+#endif
 #include "Utility.h"
 #include "ValidationError.h"
 #include "ipc/WebGPUChild.h"
@@ -282,6 +286,7 @@ already_AddRefed<RenderBundleEncoder> Device::CreateRenderBundleEncoder(
   return encoder.forget();
 }
 
+#ifdef NIGHTLY_BUILD
 already_AddRefed<Blas> Device::CreateBlas(const dom::GPUBlasDescriptor& aDesc) {
   nsTArray<ffi::WGPUFfiTriangleSize> geometries;
   for (const auto& geometry : aDesc.mGeometries) {
@@ -320,6 +325,7 @@ already_AddRefed<Tlas> Device::CreateTlas(const dom::GPUTlasDescriptor& aDesc) {
   return tlas.forget();
 }
 
+#endif
 already_AddRefed<QuerySet> Device::CreateQuerySet(
     const dom::GPUQuerySetDescriptor& aDesc, ErrorResult& aRv) {
   ffi::WGPURawQuerySetDescriptor desc = {};
@@ -459,10 +465,12 @@ already_AddRefed<BindGroupLayout> Device::CreateBindGroupLayout(
           break;
       }
     }
+#ifdef NIGHTLY_BUILD
     if (entry.mAccelerationStructure.WasPassed()) {
       markTypeFound();
       e.ty = ffi::WGPURawBindingType_AccelerationStructure;
     }
+#endif
     if (entry.mExternalTexture.WasPassed()) {
       markTypeFound();
       e.ty = ffi::WGPURawBindingType_ExternalTexture;
@@ -574,8 +582,10 @@ already_AddRefed<BindGroup> Device::CreateBindGroup(
     } else if (entry.mResource.IsGPUTextureView()) {
       auto texture_view = entry.mResource.GetAsGPUTextureView();
       setTextureViewBinding(texture_view);
+#ifdef NIGHTLY_BUILD
     } else if (entry.mResource.IsGPUTlas()) {
       e.acceleration_structure = entry.mResource.GetAsGPUTlas()->GetId();
+#endif
     } else if (entry.mResource.IsGPUSampler()) {
       e.sampler = entry.mResource.GetAsGPUSampler()->GetId();
     } else if (entry.mResource.IsGPUExternalTexture()) {

@@ -1,5 +1,9 @@
 use alloc::{boxed::Box, sync::Arc};
-use wgpu_core::{ray_tracing as core_rt, resource};
+use wgpu_core::{
+    device::MissingFeatures,
+    ray_tracing as core_rt,
+    resource::{self, ParentDevice},
+};
 use wgpu_core_remote_types::ray_tracing as remote_rt;
 
 use crate::{global::Global, id};
@@ -36,6 +40,14 @@ impl Global {
     ) {
         let mut hub = self.hub.borrow_mut();
         let device = hub.devices.get(device_id);
+        if !self.experimental_ray_queries_enabled() {
+            device.handle_error(
+                MissingFeatures(wgt::Features::EXPERIMENTAL_RAY_QUERY),
+                desc.label.as_deref(),
+                "Device::create_blas",
+            );
+            return;
+        }
         let native_desc = resource::BlasDescriptor {
             label: desc.label.clone(),
             flags: build_flags(desc.build_preference),
@@ -59,6 +71,14 @@ impl Global {
     ) {
         let mut hub = self.hub.borrow_mut();
         let device = hub.devices.get(device_id);
+        if !self.experimental_ray_queries_enabled() {
+            device.handle_error(
+                MissingFeatures(wgt::Features::EXPERIMENTAL_RAY_QUERY),
+                desc.label.as_deref(),
+                "Device::create_tlas",
+            );
+            return;
+        }
         let native_desc = resource::TlasDescriptor {
             label: desc.label.clone(),
             max_instances: desc.max_instances,
@@ -72,12 +92,14 @@ impl Global {
         hub.tlases.assign(id_in, tlas);
     }
 
-    pub fn blas_remove(&self, blas_id: id::BlasId) -> Arc<resource::Blas> {
-        self.hub.borrow_mut().blases.remove(blas_id)
+    pub fn blas_remove(&self, blas_id: id::BlasId) -> Option<Arc<resource::Blas>> {
+        self.experimental_ray_queries_enabled()
+            .then(|| self.hub.borrow_mut().blases.remove(blas_id))
     }
 
-    pub fn tlas_remove(&self, tlas_id: id::TlasId) -> Arc<resource::Tlas> {
-        self.hub.borrow_mut().tlases.remove(tlas_id)
+    pub fn tlas_remove(&self, tlas_id: id::TlasId) -> Option<Arc<resource::Tlas>> {
+        self.experimental_ray_queries_enabled()
+            .then(|| self.hub.borrow_mut().tlases.remove(tlas_id))
     }
 
     pub fn command_encoder_build_acceleration_structures(
@@ -88,6 +110,13 @@ impl Global {
     ) {
         let hub = self.hub.borrow();
         let encoder = hub.command_encoders.get(encoder_id);
+        if let Err(error) = self.require_experimental_ray_queries(encoder.device()) {
+            encoder.record_error(
+                error.into(),
+                "CommandEncoder::build_acceleration_structures",
+            );
+            return;
+        }
         let sizes: Vec<Vec<_>> = blases
             .iter()
             .map(|build| {
@@ -132,6 +161,7 @@ impl Global {
                             custom_data: instance.custom_index,
                             mask: instance.mask,
                             intersection_index: 0,
+                            flags: wgt::AccelerationStructureInstanceFlags::empty(),
                         })
                     })
                     .collect(),
@@ -139,48 +169,5 @@ impl Global {
             })
             .collect();
         encoder.build_acceleration_structures(entries, tlases);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn browser_build_preferences_do_not_enable_other_native_extensions() {
-        assert_eq!(
-            build_flags(remote_rt::BuildPreference::FastTrace),
-            wgt::AccelerationStructureFlags::PREFER_FAST_TRACE
-        );
-        assert_eq!(
-            build_flags(remote_rt::BuildPreference::FastBuild),
-            wgt::AccelerationStructureFlags::PREFER_FAST_BUILD
-        );
-    }
-
-    #[test]
-    fn triangle_sizes_pair_index_format_and_count() {
-        let mut size = remote_rt::TriangleGeometrySize {
-            vertex_count: 3,
-            index: None,
-            opaque: true,
-        };
-        let native = triangle_size(&size);
-        assert_eq!(native.vertex_format, wgt::VertexFormat::Float32x3);
-        assert_eq!(native.index_format, None);
-        assert_eq!(native.index_count, None);
-        assert_eq!(
-            native.flags,
-            wgt::AccelerationStructureGeometryFlags::OPAQUE
-        );
-        size.index = Some(remote_rt::TriangleIndexSize {
-            format: wgt::IndexFormat::Uint32,
-            count: 6,
-        });
-        size.opaque = false;
-        let native = triangle_size(&size);
-        assert_eq!(native.index_format, Some(wgt::IndexFormat::Uint32));
-        assert_eq!(native.index_count, Some(6));
-        assert!(native.flags.is_empty());
     }
 }

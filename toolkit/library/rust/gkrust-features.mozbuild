@@ -101,5 +101,8 @@ if CONFIG["ENABLE_TESTS"]:
 # Tell noise it is being built in Gecko.
 gkrust_features += ["noise_xpcom"]
 
+if CONFIG["NIGHTLY_BUILD"]:
+    gkrust_features += ["experimental-ray-queries"]
+
 # This must remain last.
 gkrust_features = ["gkrust-shared/%s" % f for f in gkrust_features]

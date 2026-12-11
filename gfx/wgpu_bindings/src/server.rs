@@ -343,6 +343,7 @@ pub extern "C" fn wgpu_server_new(owner: WebGPUParentPtr) -> *mut Global {
         | wgt::InstanceFlags::AUTOMATIC_TIMESTAMP_NORMALIZATION
         | wgt::InstanceFlags::STRICT_WEBGPU_COMPLIANCE)
         .with_env();
+    #[cfg(feature = "experimental-ray-queries")]
     instance_flags.set(
         wgt::InstanceFlags::ALLOW_EXPERIMENTAL_RAY_QUERY,
         static_prefs::pref!("dom.webgpu.experimental-ray-query.enabled"),
@@ -372,6 +373,7 @@ pub extern "C" fn wgpu_server_new(owner: WebGPUParentPtr) -> *mut Global {
                 },
                 noop: wgt::NoopBackendOptions::default(),
                 vulkan: wgt::VulkanBackendOptions::default(),
+                ..Default::default()
             },
             memory_budget_thresholds: wgt::MemoryBudgetThresholds {
                 for_resource_creation: Some(95),
@@ -2597,7 +2599,9 @@ impl Global {
             DeviceAction::CreateRenderBundleEncoder(id, desc) => {
                 self.device_create_render_bundle_encoder(device_id, &desc, id);
             }
+            #[cfg(feature = "experimental-ray-queries")]
             DeviceAction::CreateBlas(id, desc) => self.device_create_blas(device_id, &desc, id),
+            #[cfg(feature = "experimental-ray-queries")]
             DeviceAction::CreateTlas(id, desc) => self.device_create_tlas(device_id, &desc, id),
             DeviceAction::CreateQuerySet(id, desc) => {
                 self.device_create_query_set(device_id, &desc, id);
@@ -2879,6 +2883,7 @@ unsafe fn process_message(
                     subgroup_min_size,
                     subgroup_max_size,
                     limit_bucket: _,
+                    queue_families: _,
                 } = global.adapter_get_info(adapter_id);
 
                 let is_hardware = match device_type {
@@ -2907,13 +2912,7 @@ unsafe fn process_message(
                 let info = AdapterInformation {
                     id: adapter_id,
                     limits: restrict_limits(global.adapter_limits(adapter_id)),
-                    features: {
-                        let mut features = global.adapter_features(adapter_id).features_webgpu;
-                        if !static_prefs::pref!("dom.webgpu.experimental-ray-query.enabled") {
-                            features.remove(wgt::FeaturesWebGPU::EXPERIMENTAL_RAY_QUERY);
-                        }
-                        features
-                    },
+                    features: global.adapter_features(adapter_id).features_webgpu,
                     name: Cow::Owned(name),
                     vendor,
                     device,
@@ -3220,9 +3219,11 @@ unsafe fn process_message(
         Message::DropSampler(id) => {
             global.sampler_remove(id);
         }
+        #[cfg(feature = "experimental-ray-queries")]
         Message::DropBlas(id) => {
             global.blas_remove(id);
         }
+        #[cfg(feature = "experimental-ray-queries")]
         Message::DropTlas(id) => {
             global.tlas_remove(id);
         }

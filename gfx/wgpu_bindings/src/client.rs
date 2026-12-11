@@ -220,8 +220,9 @@ pub enum RawBindingType {
     WriteonlyStorageTexture,
     ReadWriteStorageTexture,
     ExternalTexture,
-    AccelerationStructure,
     Error,
+    #[cfg(feature = "experimental-ray-queries")]
+    AccelerationStructure,
 }
 
 /// A [`BindGroupLayoutEntry::error_case`], specified when [`BindGroupLayoutEntry::ty`] is set to
@@ -277,6 +278,7 @@ pub struct FfiBindGroupEntry {
     sampler: Option<id::SamplerId>,
     texture_view: Option<id::TextureViewId>,
     external_texture: Option<id::ExternalTextureId>,
+    #[cfg(feature = "experimental-ray-queries")]
     acceleration_structure: Option<id::TlasId>,
 }
 
@@ -1631,6 +1633,7 @@ pub unsafe extern "C" fn wgpu_client_create_bind_group_layout(
                 texture: FfiOption::None,
                 storage_texture: FfiOption::None,
                 external_texture: false,
+                #[cfg(feature = "experimental-ray-queries")]
                 acceleration_structure: false,
             };
             match entry.ty {
@@ -1684,6 +1687,7 @@ pub unsafe extern "C" fn wgpu_client_create_bind_group_layout(
                     out.storage_texture = storage_texture(wgt::StorageTextureAccess::ReadWrite)
                 }
                 RawBindingType::ExternalTexture => out.external_texture = true,
+                #[cfg(feature = "experimental-ray-queries")]
                 RawBindingType::AccelerationStructure => out.acceleration_structure = true,
                 RawBindingType::Error => return Err((idx, entry.error_case)),
             }
@@ -1790,29 +1794,37 @@ pub unsafe extern "C" fn wgpu_client_create_bind_group(
 
     let entries = unsafe { desc.entries.as_slice() }
         .iter()
-        .map(|entry| BindGroupEntry {
-            binding: entry.binding,
-            resource: if let Some(id) = entry.buffer {
-                BindingResource::Buffer(BufferBinding {
-                    buffer: id,
-                    offset: entry.offset,
-                    size: if entry.size_passed {
-                        FfiOption::Some(entry.size)
-                    } else {
-                        FfiOption::None
-                    },
-                })
-            } else if let Some(id) = entry.sampler {
-                BindingResource::Sampler(id)
-            } else if let Some(id) = entry.texture_view {
-                BindingResource::TextureView(id)
-            } else if let Some(id) = entry.acceleration_structure {
-                BindingResource::AccelerationStructure(id)
-            } else if let Some(id) = entry.external_texture {
-                BindingResource::ExternalTexture(id)
-            } else {
-                panic!("Unexpected binding entry {:?}", entry);
-            },
+        .map(|entry| {
+            #[cfg(feature = "experimental-ray-queries")]
+            let acceleration_structure = entry
+                .acceleration_structure
+                .map(BindingResource::AccelerationStructure);
+            #[cfg(not(feature = "experimental-ray-queries"))]
+            let acceleration_structure = None;
+            BindGroupEntry {
+                binding: entry.binding,
+                resource: if let Some(id) = entry.buffer {
+                    BindingResource::Buffer(BufferBinding {
+                        buffer: id,
+                        offset: entry.offset,
+                        size: if entry.size_passed {
+                            FfiOption::Some(entry.size)
+                        } else {
+                            FfiOption::None
+                        },
+                    })
+                } else if let Some(id) = entry.sampler {
+                    BindingResource::Sampler(id)
+                } else if let Some(id) = entry.texture_view {
+                    BindingResource::TextureView(id)
+                } else if let Some(resource) = acceleration_structure {
+                    resource
+                } else if let Some(id) = entry.external_texture {
+                    BindingResource::ExternalTexture(id)
+                } else {
+                    panic!("Unexpected binding entry {:?}", entry);
+                },
+            }
         })
         .collect();
     let wgpu_desc = BindGroupDescriptor {

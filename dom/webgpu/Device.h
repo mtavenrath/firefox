@@ -113,8 +113,10 @@ class Device final : public DOMEventTargetHelper,
       gfx::IntSize aCanvasSize);
   bool CheckNewWarning(const nsACString& aMessage);
 
+#ifdef NIGHTLY_BUILD
   already_AddRefed<Blas> CreateBlas(const dom::GPUBlasDescriptor& aDesc);
   already_AddRefed<Tlas> CreateTlas(const dom::GPUTlasDescriptor& aDesc);
+#endif
 
   void TrackBuffer(Buffer* aBuffer);
   void UntrackBuffer(Buffer* aBuffer);

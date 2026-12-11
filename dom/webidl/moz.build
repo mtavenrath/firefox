@@ -426,6 +426,7 @@ GENERATED_WEBIDL_FILES = [
 
 PREPROCESSED_WEBIDL_FILES = [
     "Node.webidl",
+    "WebGPU.webidl",
     "Window.webidl",
 ]
 
@@ -1122,7 +1123,6 @@ WEBIDL_FILES = [
     "WebAuthentication.webidl",
     "WebGL2RenderingContext.webidl",
     "WebGLRenderingContext.webidl",
-    "WebGPU.webidl",
     "WebSocket.webidl",
     "WebTaskScheduling.webidl",
     "WebTransport.webidl",

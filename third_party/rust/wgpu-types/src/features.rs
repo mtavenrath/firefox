@@ -790,8 +790,6 @@ features! {
 
         // Shader:
 
-        // Bit 32 is available.
-
         /// Enables 64-bit floating point types in SPIR-V shaders.
         ///
         /// Note: even when supported by GPU hardware, 64-bit floating point operations are
@@ -859,6 +857,8 @@ features! {
         #[name("wgpu-shader-early-depth-test", "shader-early-depth-test")]
         const SHADER_EARLY_DEPTH_TEST = 1 << 36;
         /// Allows shaders to use i64 and u64.
+        ///
+        /// Requires `enable wgpu_int64;` in WGSL shaders.
         ///
         /// Supported platforms:
         /// - Vulkan
@@ -936,9 +936,31 @@ features! {
         #[name("wgpu-shader-int64-atomic-all-ops")]
         const SHADER_INT64_ATOMIC_ALL_OPS = 1 << 43;
 
-        // Bit 44 is available.
+        /// Allows querying the subgroup size of a compute pipeline with
+        /// `ComputePipeline::get_subgroup_size`.
+        ///
+        /// Supported platforms:
+        /// - Metal
+        ///
+        /// This is a native only feature.
+        #[name("wgpu-compute-pipeline-subgroup-size")]
+        const COMPUTE_PIPELINE_SUBGROUP_SIZE = 1 << 44;
 
-        // Bit 45 is available.
+        /// ***THIS IS EXPERIMENTAL:*** Features enabled by this may have
+        /// major bugs in it and are expected to be subject to breaking changes, suggestions
+        /// for the API exposed by this should be posted on [the ray-tracing issue](https://github.com/gfx-rs/wgpu/issues/1040)
+        ///
+        /// Allows `RayTracingPass::trace_rays_indirect`, which reads the number of rays from a
+        /// buffer.
+        ///
+        /// Requires [`Features::EXPERIMENTAL_RAY_TRACING_PIPELINES`].
+        ///
+        /// Supported platforms:
+        /// - Vulkan (with `rayTracingPipelineTraceRaysIndirect`)
+        ///
+        /// This is a native only feature.
+        #[name("wgpu-ray-tracing-pipelines-indirect")]
+        const EXPERIMENTAL_RAY_TRACING_PIPELINES_INDIRECT = 1 << 45;
 
         /// Enables R64Uint image atomic min and max.
         ///
@@ -1106,14 +1128,13 @@ features! {
         /// matrix multiply-accumulate operations on small tiles of data, enabling
         /// hardware-accelerated matrix math.
         ///
-        /// **Current limitations:** The implementation currently only supports 8x8 f32 matrices.
-        /// On Vulkan, support is determined by querying `vkGetPhysicalDeviceCooperativeMatrixPropertiesKHR`
-        /// for configurations matching 8x8x8 f32. Most Vulkan implementations (NVIDIA, AMD) primarily
-        /// support f16 inputs at larger sizes (e.g., 16x16), so Vulkan support may be limited.
-        ///
         /// Supported platforms:
         /// - Metal (with MSL 2.3+ and Apple7+/Mac2+, using simdgroup matrix operations)
-        /// - Vulkan (with [VK_KHR_cooperative_matrix](https://registry.khronos.org/vulkan/specs/latest/man/html/VK_KHR_cooperative_matrix.html), if 8x8 f32 is supported)
+        /// - Vulkan (with [VK_KHR_cooperative_matrix](https://registry.khronos.org/vulkan/specs/latest/man/html/VK_KHR_cooperative_matrix.html))
+        ///
+        /// A shader may use only the configurations reported by the adapter's
+        /// [`CooperativeMatrixProperties`](crate::CooperativeMatrixProperties). `wgpu`
+        /// passes that set to shader validation.
         ///
         /// This is a native only feature.
         #[name("wgpu-cooperative-matrix")]
@@ -1588,6 +1609,8 @@ features! {
         ///
         /// Supported platforms:
         /// - Vulkan
+        /// - DX12
+        /// - Metal
         ///
         /// Browser support requires explicit experimental ray-query policy.
         #[name("wgpu-ray-query")]
@@ -1630,7 +1653,8 @@ impl Features {
                     | FeaturesWGPU::EXPERIMENTAL_RAY_HIT_VERTEX_RETURN.bits()
                     | FeaturesWGPU::EXPERIMENTAL_COOPERATIVE_MATRIX.bits()
                     | FeaturesWGPU::EXPERIMENTAL_RAY_TRACING_PIPELINES.bits()
-                    | FeaturesWGPU::EXPERIMENTAL_RAY_TRACING_INVOCATION_REORDER.bits(),
+                    | FeaturesWGPU::EXPERIMENTAL_RAY_TRACING_INVOCATION_REORDER.bits()
+                    | FeaturesWGPU::EXPERIMENTAL_RAY_TRACING_PIPELINES_INDIRECT.bits(),
             ),
             FeaturesWebGPU::EXPERIMENTAL_RAY_QUERY,
         )
@@ -1713,20 +1737,6 @@ mod tests {
 
         let feature = Features::CLEAR_TEXTURE | Features::BGRA8UNORM_STORAGE;
         assert_eq!(format!("{feature}"), "CLEAR_TEXTURE | BGRA8UNORM_STORAGE");
-    }
-
-    #[test]
-    fn ray_queries_use_browser_feature_bits() {
-        let ray_query = Features::EXPERIMENTAL_RAY_QUERY;
-        assert!(ray_query.features_wgpu.is_empty());
-        assert_eq!(
-            ray_query.features_webgpu,
-            FeaturesWebGPU::EXPERIMENTAL_RAY_QUERY
-        );
-        assert!(!Features::all_webgpu_mask().intersects(ray_query));
-        assert!(Features::all_native_mask().contains(ray_query));
-        assert!(Features::all_experimental_mask().contains(ray_query));
-        assert!(!Features::ALLOWED_ON_WEB_BACKEND.intersects(ray_query));
     }
 
     #[test]

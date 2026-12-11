@@ -98,10 +98,12 @@ class CommandEncoder final : public nsWrapperCache,
   void ClearBuffer(const Buffer& aBuffer, const uint64_t aOffset,
                    const dom::Optional<uint64_t>& aSize);
 
+#ifdef NIGHTLY_BUILD
   void BuildAccelerationStructures(
       const dom::GPUAccelerationStructureBuildDescriptor& aDesc,
       ErrorResult& aRv);
 
+#endif
   void PushDebugGroup(const nsAString& aString);
   void PopDebugGroup();
   void InsertDebugMarker(const nsAString& aString);

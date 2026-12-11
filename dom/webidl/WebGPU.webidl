@@ -52,11 +52,13 @@ interface GPUSupportedLimits {
     readonly attribute unsigned long maxComputeWorkgroupSizeY;
     readonly attribute unsigned long maxComputeWorkgroupSizeZ;
     readonly attribute unsigned long maxComputeWorkgroupsPerDimension;
+#ifdef NIGHTLY_BUILD
     [Func="mozilla::webgpu::Instance::RayQueryPrefEnabled"] readonly attribute unsigned long maxBlasPrimitiveCount;
     [Func="mozilla::webgpu::Instance::RayQueryPrefEnabled"] readonly attribute unsigned long maxBlasGeometryCount;
     [Func="mozilla::webgpu::Instance::RayQueryPrefEnabled"] readonly attribute unsigned long maxTlasInstanceCount;
     [Func="mozilla::webgpu::Instance::RayQueryPrefEnabled"] readonly attribute unsigned long maxAccelerationStructuresPerShaderStage;
     [Func="mozilla::webgpu::Instance::RayQueryPrefEnabled"] readonly attribute unsigned long maxBuffersAndAccelerationStructuresPerShaderStage;
+#endif
 };
 
 [Func="mozilla::webgpu::Instance::PrefEnabled",
@@ -182,10 +184,12 @@ interface GPUDevice : EventTarget {
     [Throws]
     GPUBuffer createBuffer(GPUBufferDescriptor descriptor);
     GPUTexture createTexture(GPUTextureDescriptor descriptor);
+#ifdef NIGHTLY_BUILD
     [Func="mozilla::webgpu::Instance::RayQueryPrefEnabled"]
     GPUBlas createBlas(GPUBlasDescriptor descriptor);
     [Func="mozilla::webgpu::Instance::RayQueryPrefEnabled"]
     GPUTlas createTlas(GPUTlasDescriptor descriptor);
+#endif
     [Throws, Func="mozilla::webgpu::Instance::ExternalTexturePrefEnabled"]
     GPUExternalTexture importExternalTexture(GPUExternalTextureDescriptor descriptor);
     GPUSampler createSampler(optional GPUSamplerDescriptor descriptor = {});
@@ -258,7 +262,9 @@ namespace GPUBufferUsage {
     const GPUFlagsConstant STORAGE       = 0x0080;
     const GPUFlagsConstant INDIRECT      = 0x0100;
     const GPUFlagsConstant QUERY_RESOLVE = 0x0200;
+#ifdef NIGHTLY_BUILD
     [Func="mozilla::webgpu::Instance::RayQueryPrefEnabled"] const GPUFlagsConstant BLAS_INPUT = 0x0400;
+#endif
 };
 
 typedef [EnforceRange] unsigned long GPUMapModeFlags;
@@ -553,8 +559,10 @@ dictionary GPUBindGroupLayoutEntry {
     GPUTextureBindingLayout texture;
     GPUStorageTextureBindingLayout storageTexture;
     GPUExternalTextureBindingLayout externalTexture;
+#ifdef NIGHTLY_BUILD
     [Func="mozilla::webgpu::Instance::RayQueryPrefEnabled"]
     GPUAccelerationStructureBindingLayout accelerationStructure;
+#endif
 };
 
 typedef [EnforceRange] unsigned long GPUShaderStageFlags;
@@ -614,7 +622,9 @@ dictionary GPUStorageTextureBindingLayout {
     GPUTextureViewDimension viewDimension = "2d";
 };
 
+#ifdef NIGHTLY_BUILD
 dictionary GPUAccelerationStructureBindingLayout {};
+#endif
 
 dictionary GPUExternalTextureBindingLayout {
 };
@@ -636,8 +646,11 @@ typedef (GPUSampler or
          GPUTextureView or
          GPUBuffer or
          GPUBufferBinding or
-         GPUExternalTexture or
-         GPUTlas) GPUBindingResource;
+         GPUExternalTexture
+#ifdef NIGHTLY_BUILD
+         or GPUTlas
+#endif
+         ) GPUBindingResource;
 
 dictionary GPUBindGroupEntry {
     required GPUIndex32 binding;
@@ -1031,8 +1044,10 @@ interface mixin GPUCommandsMixin {
 [Func="mozilla::webgpu::Instance::PrefEnabled",
  Exposed=(Window, Worker), SecureContext]
 interface GPUCommandEncoder {
+#ifdef NIGHTLY_BUILD
     [Throws, Func="mozilla::webgpu::Instance::RayQueryPrefEnabled"]
     undefined buildAccelerationStructures(optional GPUAccelerationStructureBuildDescriptor descriptor = {});
+#endif
     GPURenderPassEncoder beginRenderPass(GPURenderPassDescriptor descriptor);
     GPUComputePassEncoder beginComputePass(optional GPUComputePassDescriptor descriptor = {});
 
@@ -1446,6 +1461,7 @@ dictionary GPUExtent3DDict {
 };
 typedef (sequence<GPUIntegerCoordinate> or GPUExtent3DDict) GPUExtent3D;
 
+#ifdef NIGHTLY_BUILD
 [Func="mozilla::webgpu::Instance::RayQueryPrefEnabled", Exposed=(Window, Worker), SecureContext]
 interface GPUBlas {};
 GPUBlas includes GPUObjectBase;
@@ -1502,3 +1518,4 @@ dictionary GPUAccelerationStructureBuildDescriptor {
     sequence<GPUBlasBuild> blasBuilds = [];
     sequence<GPUTlasBuild> tlasBuilds = [];
 };
+#endif

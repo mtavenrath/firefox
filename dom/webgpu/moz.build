@@ -9,11 +9,13 @@ MOCHITEST_MANIFESTS += [
     "tests/mochitest/mochitest-disabled.toml",
     "tests/mochitest/mochitest-no-pref.toml",
     "tests/mochitest/mochitest-ray-query-disabled.toml",
-    "tests/mochitest/mochitest-ray-query.toml",
     "tests/mochitest/mochitest-resistfingerprinting.toml",
     "tests/mochitest/mochitest.toml",
     "tests/mochitest/perftest.toml",
 ]
+
+if CONFIG["NIGHTLY_BUILD"]:
+    MOCHITEST_MANIFESTS += ["tests/mochitest/mochitest-ray-query.toml"]
 
 REFTEST_MANIFESTS += ["tests/reftest/reftest.list"]
 
@@ -23,7 +25,6 @@ h_and_cpp = [
     "Adapter",
     "BindGroup",
     "BindGroupLayout",
-    "Blas",
     "Buffer",
     "CanvasContext",
     "CommandBuffer",
@@ -56,10 +57,12 @@ h_and_cpp = [
     "SupportedLimits",
     "Texture",
     "TextureView",
-    "Tlas",
     "Utility",
     "ValidationError",
 ]
+if CONFIG["NIGHTLY_BUILD"]:
+    h_and_cpp = sorted(h_and_cpp + ["Blas", "Tlas"])
+
 EXPORTS.mozilla.webgpu += [x + ".h" for x in h_and_cpp]
 EXPORTS.mozilla.webgpu += ["FrontBufferSnapshot.h"]
 UNIFIED_SOURCES += [x + ".cpp" for x in h_and_cpp]
